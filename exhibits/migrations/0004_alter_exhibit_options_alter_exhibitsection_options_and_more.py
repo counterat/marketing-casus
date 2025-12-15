@@ -14,15 +14,15 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterModelOptions(
             name='exhibit',
-            options={'ordering': ['section', 'title'], 'verbose_name': 'Экспонат', 'verbose_name_plural': 'Экспонаты'},
+            options={'ordering': ['section', 'title'], 'verbose_name': 'Exhibit', 'verbose_name_plural': 'Exhibits'},
         ),
         migrations.AlterModelOptions(
             name='exhibitsection',
-            options={'verbose_name': 'Секция экспонатов', 'verbose_name_plural': 'Секции экспонатов'},
+            options={'verbose_name': 'Exhibit Section', 'verbose_name_plural': 'Exhibit Sections'},
         ),
         migrations.AlterModelOptions(
             name='userexhibit',
-            options={'verbose_name': 'Избранный экспонат', 'verbose_name_plural': 'Избранные экспонаты'},
+            options={'verbose_name': 'Favorite Exhibit', 'verbose_name_plural': 'Favorite Exhibits'},
         ),
         migrations.CreateModel(
             name='ExhibitImage',
@@ -33,8 +33,8 @@ class Migration(migrations.Migration):
                 ('exhibit', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='uploaded_images', to='exhibits.exhibit')),
             ],
             options={
-                'verbose_name': 'Изображение экспоната',
-                'verbose_name_plural': 'Изображения экспонатов',
+                'verbose_name': 'Exhibit Image',
+                'verbose_name_plural': 'Exhibit Images',
                 'ordering': ['-uploaded_at'],
             },
         ),

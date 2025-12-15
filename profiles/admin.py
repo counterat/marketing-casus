@@ -19,20 +19,20 @@ class ProfileAdmin(admin.ModelAdmin):
     inlines = [ProfileTokenInline]
     
     fieldsets = (
-        ('Основная информация', {
+        ('Basic Information', {
             'fields': ('name', 'field_of_work', 'age', 'city')
         }),
-        ('Даты', {
+        ('Dates', {
             'fields': ('created_at', 'updated_at'),
             'classes': ('collapse',)
         }),
     )
     
     def favorites_count(self, obj):
-        """Показывает количество избранных экспонатов"""
+        """Shows number of favorite exhibits"""
         count = obj.userexhibit_set.count()
         return count
-    favorites_count.short_description = 'Избранных экспонатов'
+    favorites_count.short_description = 'Favorite Exhibits'
 
 
 @admin.register(ProfileToken)
@@ -43,8 +43,8 @@ class ProfileTokenAdmin(admin.ModelAdmin):
     list_per_page = 50
     
     def token_short(self, obj):
-        """Показывает короткую версию токена"""
+        """Shows short version of token"""
         if obj.token:
             return f"{obj.token[:16]}..."
         return '-'
-    token_short.short_description = 'Токен'
+    token_short.short_description = 'Token'

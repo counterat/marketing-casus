@@ -10,8 +10,8 @@ def generate_qr_code():
 
 
 def exhibit_image_upload_path(instance, filename):
-    """Генерирует путь для загрузки изображений экспонатов"""
-    # Создаем путь: media/exhibits/exhibit_<id>/<filename>
+    """Generates path for uploading exhibit images"""
+    # Create path: media/exhibits/exhibit_<id>/<filename>
     ext = filename.split('.')[-1]
     filename = f"{uuid.uuid4()}.{ext}"
     return os.path.join('exhibits', f'exhibit_{instance.exhibit.id}', filename)
@@ -26,8 +26,8 @@ class ExhibitSection(models.Model):
         return self.name
     
     class Meta:
-        verbose_name = 'Секция экспонатов'
-        verbose_name_plural = 'Секции экспонатов'
+        verbose_name = 'Exhibit Section'
+        verbose_name_plural = 'Exhibit Sections'
 
 
 class Exhibit(models.Model):
@@ -41,30 +41,30 @@ class Exhibit(models.Model):
         return f"{self.title} ({self.section.name})"
     
     class Meta:
-        verbose_name = 'Экспонат'
-        verbose_name_plural = 'Экспонаты'
+        verbose_name = 'Exhibit'
+        verbose_name_plural = 'Exhibits'
         ordering = ['section', 'title']
 
 
 class ExhibitImage(models.Model):
-    """Модель для хранения загруженных изображений экспонатов"""
+    """Model for storing uploaded exhibit images"""
     exhibit = models.ForeignKey(Exhibit, on_delete=models.CASCADE, related_name='uploaded_images')
     image = models.ImageField(upload_to=exhibit_image_upload_path)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     
     def __str__(self):
-        return f"Изображение для {self.exhibit.title}"
+        return f"Image for {self.exhibit.title}"
     
     def get_url(self):
-        """Возвращает URL изображения"""
+        """Returns image URL"""
         if self.image:
             return self.image.url
         return None
     
     def save(self, *args, **kwargs):
-        """Переопределяем save для автоматического добавления URL в image_urls"""
+        """Override save to automatically add URL to image_urls"""
         super().save(*args, **kwargs)
-        # Добавляем URL в image_urls экспоната
+        # Add URL to exhibit's image_urls
         if self.exhibit:
             if not self.exhibit.image_urls:
                 self.exhibit.image_urls = []
@@ -74,20 +74,20 @@ class ExhibitImage(models.Model):
                 self.exhibit.save(update_fields=['image_urls'])
     
     def delete(self, *args, **kwargs):
-        """Переопределяем delete для удаления URL из image_urls"""
+        """Override delete to remove URL from image_urls"""
         url = self.get_url()
         if self.exhibit and url and self.exhibit.image_urls:
             if url in self.exhibit.image_urls:
                 self.exhibit.image_urls.remove(url)
                 self.exhibit.save(update_fields=['image_urls'])
-        # Удаляем файл
+        # Delete file
         if self.image:
             self.image.delete(save=False)
         super().delete(*args, **kwargs)
     
     class Meta:
-        verbose_name = 'Изображение экспоната'
-        verbose_name_plural = 'Изображения экспонатов'
+        verbose_name = 'Exhibit Image'
+        verbose_name_plural = 'Exhibit Images'
         ordering = ['-uploaded_at']
 
 
@@ -100,5 +100,5 @@ class UserExhibit(models.Model):
     
     class Meta:
         unique_together = ("profile", "exhibit")
-        verbose_name = 'Избранный экспонат'
-        verbose_name_plural = 'Избранные экспонаты' 
+        verbose_name = 'Favorite Exhibit'
+        verbose_name_plural = 'Favorite Exhibits' 

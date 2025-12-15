@@ -6,21 +6,21 @@ from .models import ExhibitSection, Exhibit, UserExhibit, ExhibitImage
 
 
 class ExhibitImageInline(admin.TabularInline):
-    """Inline для загрузки изображений экспонатов"""
+    """Inline for uploading exhibit images"""
     model = ExhibitImage
     extra = 1
     fields = ('image', 'image_preview', 'uploaded_at')
     readonly_fields = ('image_preview', 'uploaded_at')
     
     def image_preview(self, obj):
-        """Показывает превью изображения"""
+        """Shows image preview"""
         if obj and obj.image:
             return format_html(
                 '<img src="{}" style="max-width: 100px; max-height: 100px; object-fit: cover; border-radius: 4px;" />',
                 obj.image.url
             )
-        return mark_safe('<span style="color: #999;">Нет изображения</span>')
-    image_preview.short_description = 'Превью'
+        return mark_safe('<span style="color: #999;">No image</span>')
+    image_preview.short_description = 'Preview'
 
 
 class ExhibitSectionAdmin(admin.ModelAdmin):
@@ -29,29 +29,29 @@ class ExhibitSectionAdmin(admin.ModelAdmin):
     list_per_page = 20
     
     def description_preview(self, obj):
-        """Показывает краткое описание секции"""
+        """Shows brief section description"""
         if obj.description:
             return obj.description[:100] + '...' if len(obj.description) > 100 else obj.description
         return '-'
-    description_preview.short_description = 'Описание'
+    description_preview.short_description = 'Description'
     
     def exhibits_count(self, obj):
-        """Показывает количество экспонатов в секции"""
+        """Shows number of exhibits in section"""
         count = obj.exhibit_set.count()
-        return format_html('<strong>{}</strong> экспонатов', count)
-    exhibits_count.short_description = 'Количество экспонатов'
+        return format_html('<strong>{}</strong> exhibits', count)
+    exhibits_count.short_description = 'Exhibits Count'
 
 
 class ExhibitAdminForm(forms.ModelForm):
-    """Форма для удобного редактирования image_urls"""
+    """Form for convenient editing of image_urls"""
     image_urls_text = forms.CharField(
-        label='URL изображений (по одному на строку)',
+        label='Image URLs (one per line)',
         widget=forms.Textarea(attrs={
             'rows': 5,
-            'placeholder': 'Введите URL изображений, по одному на строку:\nhttps://example.com/image1.jpg\nhttps://example.com/image2.jpg'
+            'placeholder': 'Enter image URLs, one per line:\nhttps://example.com/image1.jpg\nhttps://example.com/image2.jpg'
         }),
         required=False,
-        help_text='Введите URL изображений, каждый с новой строки'
+        help_text='Enter image URLs, each on a new line'
     )
     
     class Meta:
@@ -61,7 +61,7 @@ class ExhibitAdminForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk:
-            # Загружаем существующие URL в текстовое поле
+            # Load existing URLs into text field
             if self.instance.image_urls:
                 self.fields['image_urls_text'].initial = '\n'.join(self.instance.image_urls)
         else:
@@ -69,7 +69,7 @@ class ExhibitAdminForm(forms.ModelForm):
     
     def save(self, commit=True):
         instance = super().save(commit=False)
-        # Преобразуем текст в список URL
+        # Convert text to URL list
         text = self.cleaned_data.get('image_urls_text', '')
         if text:
             urls = [url.strip() for url in text.split('\n') if url.strip()]
@@ -93,41 +93,41 @@ class ExhibitAdmin(admin.ModelAdmin):
     readonly_fields = ('qr_code_id', 'image_preview_large')
     
     fieldsets = (
-        ('Основная информация', {
+        ('Basic Information', {
             'fields': ('title', 'section', 'description')
         }),
-        ('QR код', {
+        ('QR Code', {
             'fields': ('qr_code_id',),
-            'description': 'QR код генерируется автоматически при создании экспоната'
+            'description': 'QR code is automatically generated when creating an exhibit'
         }),
-        ('Изображения', {
+        ('Images', {
             'fields': ('image_urls_text', 'image_preview_large'),
-            'description': 'Загрузите изображения ниже или добавьте URL изображений, по одному на строку'
+            'description': 'Upload images below or add image URLs, one per line'
         }),
     )
     
     def qr_code_id_short(self, obj):
-        """Показывает короткую версию QR кода"""
+        """Shows short version of QR code"""
         if obj.qr_code_id:
             return format_html('<code>{}</code>', obj.qr_code_id[:20] + '...')
         return '-'
-    qr_code_id_short.short_description = 'QR код'
+    qr_code_id_short.short_description = 'QR Code'
     
     def image_preview(self, obj):
-        """Показывает превью первого изображения в списке"""
+        """Shows preview of first image in list"""
         if obj.image_urls and len(obj.image_urls) > 0:
             return format_html(
                 '<img src="{}" style="max-width: 80px; max-height: 60px; object-fit: cover; border-radius: 4px;" />',
                 obj.image_urls[0]
             )
-        return mark_safe('<span style="color: #999;">Нет изображений</span>')
-    image_preview.short_description = 'Превью'
+        return mark_safe('<span style="color: #999;">No images</span>')
+    image_preview.short_description = 'Preview'
     
     def image_preview_large(self, obj):
-        """Показывает все изображения в большем размере"""
+        """Shows all images in larger size"""
         if obj.image_urls and len(obj.image_urls) > 0:
             images_html = ''
-            for i, url in enumerate(obj.image_urls[:5]):  # Показываем максимум 5
+            for i, url in enumerate(obj.image_urls[:5]):  # Show maximum 5
                 images_html += format_html(
                     '<div style="margin-bottom: 10px;">'
                     '<img src="{}" style="max-width: 300px; max-height: 200px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;" />'
@@ -136,18 +136,18 @@ class ExhibitAdmin(admin.ModelAdmin):
                     url, url
                 )
             if len(obj.image_urls) > 5:
-                images_html += format_html('<p><small>... и еще {} изображений</small></p>', len(obj.image_urls) - 5)
+                images_html += format_html('<p><small>... and {} more images</small></p>', len(obj.image_urls) - 5)
             return format_html('<div>{}</div>', images_html)
-        return mark_safe('<p style="color: #999;">Нет изображений</p>')
-    image_preview_large.short_description = 'Предпросмотр изображений'
+        return mark_safe('<p style="color: #999;">No images</p>')
+    image_preview_large.short_description = 'Image Preview'
     
     def images_count(self, obj):
-        """Показывает количество изображений"""
+        """Shows number of images"""
         count = len(obj.image_urls) if obj.image_urls else 0
         if count > 0:
-            return format_html('<strong>{}</strong> изображений', count)
+            return format_html('<strong>{}</strong> images', count)
         return mark_safe('<span style="color: #999;">0</span>')
-    images_count.short_description = 'Изображения'
+    images_count.short_description = 'Images'
 
 
 @admin.register(UserExhibit)
@@ -158,18 +158,18 @@ class UserExhibitAdmin(admin.ModelAdmin):
     list_per_page = 50
     
     def exhibit_section(self, obj):
-        """Показывает секцию экспоната"""
+        """Shows exhibit section"""
         return obj.exhibit.section.name
-    exhibit_section.short_description = 'Секция'
+    exhibit_section.short_description = 'Section'
 
 
-# Регистрируем секции экспонатов
+# Register exhibit sections
 admin.site.register(ExhibitSection, ExhibitSectionAdmin)
 
 
 @admin.register(ExhibitImage)
 class ExhibitImageAdmin(admin.ModelAdmin):
-    """Админка для управления изображениями экспонатов"""
+    """Admin for managing exhibit images"""
     list_display = ('exhibit', 'image_preview', 'uploaded_at')
     list_filter = ('uploaded_at', 'exhibit__section')
     search_fields = ('exhibit__title',)
@@ -177,17 +177,17 @@ class ExhibitImageAdmin(admin.ModelAdmin):
     list_per_page = 30
     
     fieldsets = (
-        ('Информация', {
+        ('Information', {
             'fields': ('exhibit', 'image', 'image_preview', 'uploaded_at')
         }),
     )
     
     def image_preview(self, obj):
-        """Показывает превью изображения"""
+        """Shows image preview"""
         if obj and obj.image:
             return format_html(
                 '<img src="{}" style="max-width: 300px; max-height: 300px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;" />',
                 obj.image.url
             )
-        return mark_safe('<span style="color: #999;">Нет изображения</span>')
-    image_preview.short_description = 'Превью'
+        return mark_safe('<span style="color: #999;">No image</span>')
+    image_preview.short_description = 'Preview'
