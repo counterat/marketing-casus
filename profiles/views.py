@@ -6,7 +6,10 @@ from rest_framework.request import Request
 from rest_framework.views import Response
 from marketingbackend.utils import with_query_params
 from profiles.auth import ProfileTokenAuthentication
+from profiles.llm import generate_profile_insights
 from profiles.permissions import AllowOnlyAnonymousToCreate
+from profiles.prompts import Prompts, prompt_builder
+from profiles.schemas import ProfileInsightsResponse
 from .models import Profile, ProfileToken
 from .serializers import ProfileSerializer
 from exhibits.models import UserExhibit, Exhibit
@@ -59,6 +62,25 @@ class ProfileViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, pk=None):
         return Response({"detail": "Destroying profiles is not allowed."}, status=403)
+
+    @action(detail=False, methods=['get'])
+    def profile_insights(self, request):
+        current_profile = request.user
+        
+        # Get all exhibits favorited by the current user
+        current_user_exhibits = UserExhibit.objects.filter(
+            profile=current_profile
+        ).select_related('exhibit', 'exhibit__section')
+        if not current_user_exhibits.exists():
+            return Response({
+                "detail": "You haven't favorited any exhibits yet.",
+            })
+        instructions = Prompts.generate_profile_insights_prompt(current_user_exhibits)
+        profile_insights = generate_profile_insights(instructions)
+        return Response({
+            "detail": "Profile insights",
+            "profile_insights": profile_insights.model_dump()
+        })
 
     @action(detail=False, methods=['get'])
     def similar_profiles(self, request):

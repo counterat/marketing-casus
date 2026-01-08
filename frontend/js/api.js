@@ -84,6 +84,14 @@ class APIService {
             auth: true
         });
     }
+
+    // Profile insights endpoint
+    async getProfileInsights() {
+        return await this.request('/profiles/profile_insights/', {
+            method: 'GET',
+            auth: true
+        });
+    }
 }
 
 // Global API instance

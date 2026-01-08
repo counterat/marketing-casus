@@ -157,7 +157,7 @@ class MuseumApp {
         return false;
     }
 
-    navigateTo(page) {
+    async navigateTo(page) {
         this.currentPage = page;
         
         // Update nav links
@@ -342,59 +342,152 @@ class MuseumApp {
 
     async loadRecommendations() {
         this.showLoading();
-        const result = await api.getSimilarProfiles();
+        
+        // Load both recommendations and insights in parallel
+        const [recommendationsResult, insightsResult] = await Promise.all([
+            api.getSimilarProfiles(),
+            api.getProfileInsights()
+        ]);
+        
         this.hideLoading();
 
-        if (result.success) {
-            this.recommendations = result.data.similar_profiles || [];
-            this.renderRecommendations();
-        } else {
-            this.showToast('Failed to load recommendations', 'error');
+        if (recommendationsResult.success) {
+            this.recommendations = recommendationsResult.data.similar_profiles || [];
         }
+        
+        // Store insights
+        this.profileInsights = null;
+        if (insightsResult.success && insightsResult.data.profile_insights) {
+            this.profileInsights = insightsResult.data.profile_insights;
+        }
+        
+        this.renderRecommendations();
     }
 
     renderRecommendations() {
         const list = document.getElementById('recommendationsList');
+        let html = '';
         
+        // Render Profile Insights first
+        if (this.profileInsights) {
+            const insights = this.profileInsights;
+            
+            html += `
+                <div class="profile-insights-section">
+                    <h2 class="insights-section-title">
+                        <i class="fas fa-lightbulb"></i> Your Profile Insights
+                    </h2>
+                    
+                    ${insights.summary ? `
+                        <div class="profile-insight-section">
+                            <div class="profile-insight-label">Summary</div>
+                            <div class="profile-insight-text">${insights.summary}</div>
+                        </div>
+                    ` : ''}
+                    
+                    ${insights.archetype ? `
+                        <div class="profile-insight-section">
+                            <div class="profile-insight-label">Your Archetype</div>
+                            <div class="profile-insight-archetype">
+                                <strong>${insights.archetype.title}</strong>
+                                <p>${insights.archetype.description}</p>
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${insights.key_interest_themes && insights.key_interest_themes.length > 0 ? `
+                        <div class="profile-insight-section">
+                            <div class="profile-insight-label">Key Interest Themes</div>
+                            <div class="profile-insight-themes">
+                                ${insights.key_interest_themes.map(theme => `
+                                    <span class="profile-insight-theme-badge">${theme}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${insights.similar_people && insights.similar_people.length > 0 ? `
+                        <div class="profile-insight-section">
+                            <div class="profile-insight-label">Similar Historical Figures</div>
+                            <div class="profile-insight-people">
+                                ${insights.similar_people.map(person => `
+                                    <div class="profile-insight-person">
+                                        <div class="profile-insight-person-header">
+                                            <strong>${person.name}</strong>
+                                            <span class="profile-insight-person-field">${person.field}</span>
+                                        </div>
+                                        <p class="profile-insight-person-reason">${person.similarity_reason}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        } else {
+            // Show message if no insights available
+            html += `
+                <div class="profile-insights-section">
+                    <div class="profile-insights-empty">
+                        <i class="fas fa-info-circle"></i>
+                        <p>Profile insights will appear here once you favorite some exhibits!</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Add divider before recommendations
+        if (this.recommendations.length > 0) {
+            html += `
+                <div class="recommendations-divider">
+                    <h2 class="recommendations-section-title">
+                        <i class="fas fa-users"></i> Similar Visitors
+                    </h2>
+                </div>
+            `;
+        }
+        
+        // Render recommendations
         if (this.recommendations.length === 0) {
-            list.innerHTML = `
+            html += `
                 <div class="empty-state">
                     <i class="fas fa-users"></i>
                     <h3>No Recommendations Yet</h3>
                     <p>Favorite more exhibits to find people with similar interests</p>
                 </div>
             `;
-            return;
-        }
-
-        list.innerHTML = this.recommendations.map(rec => {
-            const profile = rec.profile;
-            const initials = profile.name.split(' ').map(n => n[0]).join('').toUpperCase();
-            
-            return `
-                <div class="recommendation-card">
-                    <div class="recommendation-avatar">${initials}</div>
-                    <div class="recommendation-info">
-                        <h3 class="recommendation-name">${profile.name}</h3>
-                        <p class="recommendation-details">
-                            <i class="fas fa-briefcase"></i> ${profile.field_of_work} • 
-                            <i class="fas fa-map-marker-alt"></i> ${profile.city} • 
-                            <i class="fas fa-birthday-cake"></i> ${profile.age} years old
-                        </p>
-                        <div class="recommendation-scores">
-                            <span class="recommendation-score">
-                                <i class="fas fa-star"></i>
-                                ${rec.similarity_score} points
-                            </span>
-                            <span class="recommendation-percentage">
-                                <i class="fas fa-percent"></i>
-                                ${rec.similarity_percentage}% match
-                            </span>
+        } else {
+            html += this.recommendations.map(rec => {
+                const profile = rec.profile;
+                const initials = profile.name.split(' ').map(n => n[0]).join('').toUpperCase();
+                
+                return `
+                    <div class="recommendation-card">
+                        <div class="recommendation-avatar">${initials}</div>
+                        <div class="recommendation-info">
+                            <h3 class="recommendation-name">${profile.name}</h3>
+                            <p class="recommendation-details">
+                                <i class="fas fa-briefcase"></i> ${profile.field_of_work} • 
+                                <i class="fas fa-map-marker-alt"></i> ${profile.city} • 
+                                <i class="fas fa-birthday-cake"></i> ${profile.age} years old
+                            </p>
+                            <div class="recommendation-scores">
+                                <span class="recommendation-score">
+                                    <i class="fas fa-star"></i>
+                                    ${rec.similarity_score} points
+                                </span>
+                                <span class="recommendation-percentage">
+                                    <i class="fas fa-percent"></i>
+                                    ${rec.similarity_percentage}% match
+                                </span>
+                            </div>
                         </div>
                     </div>
-                </div>
-            `;
-        }).join('');
+                `;
+            }).join('');
+        }
+        
+        list.innerHTML = html;
     }
 
     loadProfile() {
